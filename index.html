@@ -275,6 +275,14 @@ main>.card:first-child{position:relative;overflow:hidden;background:linear-gradi
 .lh{font-size:.78rem;font-weight:800;color:var(--mut);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px}
 .lc{display:flex;flex-wrap:wrap;gap:5px;max-height:190px;overflow-y:auto;padding:2px}
 .lc button{padding:5px 10px;font-size:.82rem;border-radius:99px;background:color-mix(in srgb,var(--fg) 5%,var(--card));font-weight:600}
+.chips button{position:relative;display:inline-flex;align-items:center;gap:6px}
+.zs{font-size:.7rem;font-weight:800;padding:2px 6px;border-radius:99px;background:color-mix(in srgb,var(--warn) 18%,transparent);color:color-mix(in srgb,var(--warn) 75%,var(--fg));line-height:1.3}
+.zs.full{background:#16a34a;color:#fff;padding:2px 5px}
+.chips button.on .zs{background:rgba(255,255,255,.25);color:#fff}.chips button.on .zs.full{background:#fff;color:#16a34a}
+.chips button.lc .zs{font-size:.68rem;margin-right:2px}
+.chips button.lc:has(.zs){padding-right:8px}
+.chips button.lc.on .zs{background:color-mix(in srgb,var(--acc) 15%,transparent);color:var(--acc)}.chips button.lc.on .zs.full{background:#16a34a;color:#fff}
+
 </style>
 </head>
 <body>
@@ -484,7 +492,13 @@ function startGame(G,root,X){
   $("score").textContent="Erreurs : "+err;if(err>lastErr)anim($("score"),"bump");lastErr=err;$("pfill").style.width=Math.round(100*f)+"%";
   const comp=MODE=="placer"?(isFull&&ptotal>0&&pok>=ptotal):(total>0&&nf+nr>=total);
   if(!comp){recDone=false;showBest(false);return}
-  if(recDone)return;recDone=true;const p=bestGet(key());wasNew=(p===null||err<p);if(wasNew){bestSet(key(),err);showBest(true)}else showBest(false)}
+  if(recDone)return;recDone=true;
+  {const B=MODE=="placer"?new Set(pres.filter(r=>!r.good).map(r=>r.c.n)):new Set(Object.keys(ERR)),rg=$("reg").value;
+   const save=(z,list)=>{if(!list.length)return;const pc=Math.round(100*list.filter(c=>!B.has(c.n)).length/list.length),pk="pct|"+G.id+"|"+MODE+"|"+z,pp=bestGet(pk);if(pp===null||pc>pp)bestSet(pk,pc)};
+   save(rg,POOL);
+   if(rg=="all")G.regions.forEach(([z])=>{if(z!="all")save(z,POOL.filter(c=>G.byLine?(LET[c.n]&&LET[c.n].has(z)):c.r==z))});
+   zoneMarks()}
+  const p=bestGet(key());wasNew=(p===null||err<p);if(wasNew){bestSet(key(),err);showBest(true)}else showBest(false)}
  function closeEnd(now){const o=root.querySelector(".ov");if(!o)return;if(now){o.remove();return}o.classList.add("out");setTimeout(()=>o.remove(),250)}
  function showEnd(R){closeEnd(true);const pct=R.total?Math.round(100*R.first/R.total):0,st=pct>=90?3:pct>=70?2:pct>=40?1:0;
   const sec=Math.round((Date.now()-T0)/1000),tm=Math.floor(sec/60)+":"+String(sec%60).padStart(2,"0");
@@ -546,10 +560,12 @@ function startGame(G,root,X){
  function reset(){const v=$("reg").value;POOL=v=="all"?CITIES:G.byLine?CITIES.filter(c=>LET[c.n]&&LET[c.n].has(v)):CITIES.filter(c=>c.r==v);total=POOL.length;MODE=$("mode").value;
   for(const k in ST)delete ST[k];for(const k in ERR)delete ERR[k];nf=nr=ne=0;lastErr=0;T0=Date.now();wasNew=false;closeEnd(true);sel=null;pulseAt(null);lb.innerHTML="";mk.innerHTML="";$("end").innerHTML="";fbN("");recDone=false;
   $("pP").hidden=MODE!="placer";$("pN").hidden=MODE!="nommer";["inp","okb","hint","rev"].forEach(id=>$(id).disabled=true);$("selT").textContent="Touchez un point rouge";$("inp").value="";$("sug").innerHTML="";
-  CITIES.forEach(paint);if(X)pStart(X.list);else if(MODE=="placer")pStart(POOL);else upd();showBest(false)}
+  CITIES.forEach(paint);zoneMarks();if(X)pStart(X.list);else if(MODE=="placer")pStart(POOL);else upd();showBest(false)}
  $("mode").onchange=reset;$("reg").onchange=reset;$("restart").onclick=reset;
  $("kN").onchange=e=>{lb.style.display=e.target.checked?"":"none";mk.style.display=e.target.checked?"":"none"};
  let z=1;$("zm").onclick=()=>{z=z%4+1;svg.style.width=z*100+"%";$("zm").textContent="🔍 Zoom ×"+z};
+ function zoneMarks(){if(X)return;root.querySelectorAll(".chips button").forEach(b=>{let s=b.querySelector(".zs");const v=bestGet("pct|"+G.id+"|"+MODE+"|"+b.dataset.v);
+  if(v===null){if(s)s.remove();return}if(!s){s=document.createElement("span");s.className="zs";b.appendChild(s)}s.classList.toggle("full",v>=100);s.textContent=v>=100?"✓":v+"%";s.title=v>=100?"Zone terminée à 100 % sans erreur":"Meilleure réussite du premier coup : "+v+" %"})}
  function seg(id,cls){const o=$(id),box=document.createElement("div");box.className=cls;function sync(){[...box.children].forEach(b=>b.classList.toggle("on",b.dataset.v==o.value))}
   [...o.options].forEach(op=>{const b=document.createElement("button");b.textContent=op.textContent;b.dataset.v=op.value;b.onclick=()=>{o.value=op.value;o.onchange();sync()};box.appendChild(b)});o.after(box);o.hidden=true;sync()}
  let lastT=0,lastX=0,lastY=0,wasDone=false;
