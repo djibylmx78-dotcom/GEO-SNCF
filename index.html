@@ -455,7 +455,7 @@ function startGame(G,root,X){
 <div class="mapbox"><div class="wrap"><svg id="map" viewBox="0 0 ${G.vw} ${G.vh}" role="img" aria-label="Carte ${G.title}">
 <image x="0" y="0" width="${G.vw}" height="${G.vh}" preserveAspectRatio="none" href="${G.img}"/>
 <g id="dots"></g><g id="fx"></g><g id="mk"></g><g id="lbls"></g></svg></div>
-<div class="btns"><button id="zm">🔍 Zoom ×1</button><button id="restart" title="Recommencer">↺</button></div></div>
+<div class="btns">${G.imgOrig?'<button id="mapsw"></button>':""}<button id="zm">🔍 Zoom ×1</button><button id="restart" title="Recommencer">↺</button></div></div>
 <div class="hint"><span>💡</span><span>${G.hint}</span></div>
 <div id="end"></div>
 </main>`;
@@ -579,6 +579,8 @@ function startGame(G,root,X){
  $("mode").onchange=reset;$("reg").onchange=reset;$("restart").onclick=reset;
  if($("kL"))$("kL").onchange=e=>{showLines=e.target.checked;store.set("showLines",showLines?"1":"0");if(MODE=="placer"&&qi<queue.length&&!pdone)$("badges").innerHTML=bdg(queue[qi].n)};
  $("kN").onchange=e=>{lb.style.display=e.target.checked?"":"none";mk.style.display=e.target.checked?"":"none"};
+ if($("mapsw")){const lab=()=>{$("mapsw").textContent=G.img===G.imgOrig?"🎨 Couleurs des lignes":"🗺️ Carte originale";$("mapsw").title="Changer de carte"};lab();
+  $("mapsw").onclick=()=>{const o=G.img!==G.imgOrig;G.img=o?G.imgOrig:G.imgMod;store.set("idfMap",o?"orig":"mod");const im=svg.querySelector("image");im.style.transition="opacity .25s";im.style.opacity=0;setTimeout(()=>{im.setAttribute("href",G.img);im.style.opacity=1},200);lab()}}
  let z=1;$("zm").onclick=()=>{z=z%4+1;svg.style.width=z*100+"%";$("zm").textContent="🔍 Zoom ×"+z};
  function zoneMarks(){if(X)return;root.querySelectorAll(".chips button").forEach(b=>{let s=b.querySelector(".zs");const v=bestGet("pct|"+G.id+"|"+MODE+"|"+b.dataset.v);
   if(v===null){if(s)s.remove();return}if(!s){s=document.createElement("span");s.className="zs";b.appendChild(s)}s.classList.toggle("full",v>=100);s.textContent=v>=100?"✓":v+"%";s.title=v>=100?"Zone terminée à 100 % sans erreur":"Meilleure réussite du premier coup : "+v+" %"})}
